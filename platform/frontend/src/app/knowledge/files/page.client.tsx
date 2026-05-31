@@ -39,6 +39,11 @@ import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TruncatedTooltip } from "@/components/ui/truncated-tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { DEFAULT_TABLE_LIMIT } from "@/consts";
 import {
   formatFileSize,
@@ -482,6 +487,19 @@ function EditKnowledgeFileDialog({
   );
 }
 
+function getEmbeddingErrorMessage(error: string | null): string | null {
+  if (!error) return null;
+  const messages: Record<string, string> = {
+    rate_limited: "Rate limit exceeded. Please try again later.",
+    api_key_error: "Invalid or expired API key. Check your embedding provider settings.",
+    model_not_found: "The configured embedding model was not found. Update your model settings.",
+    server_error: "The embedding server encountered an error. Please try again later.",
+    dimensions_mismatch: "Embedding dimensions do not match the expected size. Check your vector database configuration.",
+    unknown: "An unknown error occurred during embedding.",
+  };
+  return messages[error] ?? "An unknown error occurred during embedding.";
+}
+
 function FileStatusBadge({ file }: { file: KnowledgeFile }) {
   if (file.processingStatus !== "completed") {
     const label =
@@ -505,7 +523,7 @@ function FileStatusBadge({ file }: { file: KnowledgeFile }) {
     );
   }
 
-  return (
+  const badge = (
     <Badge
       variant={file.embeddingStatus === "failed" ? "destructive" : "secondary"}
       className="text-xs"
@@ -516,6 +534,20 @@ function FileStatusBadge({ file }: { file: KnowledgeFile }) {
       {file.embeddingStatus === "completed" ? "Indexed" : file.embeddingStatus}
     </Badge>
   );
+
+  if (file.embeddingStatus === "failed" && file.embeddingError) {
+    const message = getEmbeddingErrorMessage(file.embeddingError);
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{badge}</TooltipTrigger>
+        <TooltipContent>
+          <p>{message}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return badge;
 }
 
 function VisibilityBadge({ file }: { file: KnowledgeFile }) {

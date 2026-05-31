@@ -1,6 +1,7 @@
 import { addNomicTaskPrefix, EMBEDDING_BATCH_SIZE } from "@shared";
 import logger from "@/logging";
 import { KbChunkModel, KbDocumentModel } from "@/models";
+import { toEmbeddingError } from "@/types/kb-document";
 import {
   callEmbedding,
   type EmbeddingApiResponse,
@@ -91,6 +92,7 @@ class EmbeddingService {
     } catch (error) {
       await KbDocumentModel.update(documentId, {
         embeddingStatus: "failed",
+        embeddingError: toEmbeddingError(error),
       });
       logger.error(
         {

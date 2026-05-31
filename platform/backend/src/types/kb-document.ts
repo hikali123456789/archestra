@@ -31,6 +31,27 @@ export const EmbeddingStatusSchema = z.enum([
 ]);
 export type EmbeddingStatus = z.infer<typeof EmbeddingStatusSchema>;
 
+export const EmbeddingErrorSchema = z.enum([
+  "rate_limited",
+  "api_key_error",
+  "model_not_found",
+  "server_error",
+  "dimensions_mismatch",
+  "unknown",
+]);
+export type EmbeddingError = z.infer<typeof EmbeddingErrorSchema>;
+
+export function toEmbeddingError(error: unknown): EmbeddingError {
+  if (!(error instanceof Error)) return "unknown";
+  const msg = error.message.toLowerCase();
+  if (msg.includes("rate limit") || msg.includes("429") || msg.includes("too many requests")) return "rate_limited";
+  if (msg.includes("401") || msg.includes("403") || msg.includes("unauthorized") || msg.includes("forbidden") || msg.includes("invalid api key") || msg.includes("api key")) return "api_key_error";
+  if (msg.includes("model not found") || msg.includes("model does not exist") || msg.includes("unknown model")) return "model_not_found";
+  if (msg.includes("500") || msg.includes("502") || msg.includes("503") || msg.includes("504") || msg.includes("server error") || msg.includes("internal error")) return "server_error";
+  if (msg.includes("dimension") || msg.includes("vector") || msg.includes("embedding size")) return "dimensions_mismatch";
+  return "unknown";
+}
+
 export const KbDocumentMetadataSchema = z.record(z.string(), z.unknown());
 export type KbDocumentMetadata = z.infer<typeof KbDocumentMetadataSchema>;
 
@@ -58,6 +79,7 @@ export const UpdateKbDocumentSchema = createUpdateSchema(
   schema.kbDocumentsTable,
   {
     embeddingStatus: EmbeddingStatusSchema.optional(),
+    embeddingError: EmbeddingErrorSchema.nullable().optional(),
     acl: z.array(AclEntrySchema).optional(),
     metadata: KbDocumentMetadataSchema.optional(),
   },
@@ -69,6 +91,7 @@ export const UpdateKbDocumentSchema = createUpdateSchema(
   acl: true,
   metadata: true,
   embeddingStatus: true,
+  embeddingError: true,
   chunkCount: true,
 });
 
